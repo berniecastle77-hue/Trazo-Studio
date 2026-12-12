@@ -19,6 +19,18 @@ jobs:
       - name: Aceptar licencias del SDK de Android
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
+      # Si el proyecto se subió como .zip (sin extraer), lo descomprime en ./extracted
+      - name: Descomprimir el proyecto si hace falta
+        run: |
+          if [ -z "$(find . -maxdepth 3 -name 'settings.gradle*' -not -path './.git/*')" ]; then
+            for z in ./*.zip; do
+              if [ -e "$z" ]; then
+                echo "Descomprimiendo $z"
+                unzip -q -o "$z" -d extracted
+              fi
+            done
+          fi
+
       # Busca la carpeta del proyecto (donde está settings.gradle.kts), esté donde esté.
       - name: Localizar el proyecto
         run: |
