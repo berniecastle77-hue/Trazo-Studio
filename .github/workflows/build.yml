@@ -46,6 +46,14 @@ jobs:
           echo "Proyecto encontrado en: $DIR"
           ls -la "$DIR"
 
+      # El plugin foojay solo descarga JDKs automáticamente y falla al resolverse en CI.
+      # No hace falta: el JDK 21 ya está instalado arriba.
+      - name: Quitar el resolvedor de toolchains foojay
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          sed -i '/foojay-resolver-convention/d' settings.gradle*
+          grep -n foojay settings.gradle* || echo "foojay eliminado de settings"
+
       # debug.keystore está en .gitignore, pero build.gradle.kts lo exige para firmar.
       - name: Crear debug.keystore
         working-directory: ${{ env.PROJECT_DIR }}
