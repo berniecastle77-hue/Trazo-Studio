@@ -2,7 +2,6 @@ name: Build APK
 
 on:
   push:
-    branches: [main, master]
   workflow_dispatch:
 
 jobs:
@@ -16,27 +15,26 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      # El SDK de Android ya viene instalado en ubuntu-latest; solo hay que aceptar licencias.
+      - name: Aceptar licencias del SDK de Android
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
-      - uses: gradle/actions/setup-gradle@v4
-
-      # El proyecto firma el debug con debug.keystore, que está en .gitignore.
-      # Lo generamos aquí con los mismos datos que usa build.gradle.kts.
+      # debug.keystore está en .gitignore, pero build.gradle.kts lo exige para firmar.
       - name: Crear debug.keystore
         run: |
-          keytool -genkeypair -v \
-            -keystore debug.keystore \
-            -storepass android -keypass android \
-            -alias androiddebugkey \
+          [ -f debug.keystore ] || keytool -genkeypair -keystore debug.keystore \
+            -storepass android -alias androiddebugkey -keypass android \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Compilar APK debug
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Compilar APK de depuración
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
-          name: trazo-studio-debug
+          name: app-debug
           path: app/build/outputs/apk/debug/*.apk
